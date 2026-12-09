@@ -73,7 +73,7 @@ Requisitos previos:
 
 Compilación desde consola (ubicado en la carpeta raíz del repositorio):
 
-    gcc -Wall -Wextra -std=c11 main.c simulador.c validaciones.c -o simulador_artemis -lm
+    gcc -Wall -Wextra -std=c11 main.c artemis.c validaciones.c -o simulador_artemis -lm
 
 (Nota: en Windows con MinGW, el parámetro -lm es opcional).
 
