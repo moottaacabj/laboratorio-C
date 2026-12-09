@@ -89,7 +89,6 @@ Ejecución en Windows (CMD o PowerShell):
 
 CASOS DE PRUEBA RECOMENDADOS (PENDIENTES DE VERIFICACIÓN FINAL)
 
-Antes de la entrega definitiva, el equipo deberá ejecutar y verificar los siguientes escenarios de prueba:
 
 1. Ejecución con datos oficiales (Opción 1): Verificar que los resultados de los puntos A, B, C y D coincidan con los cálculos analíticos realizados manualmente en papel.
 2. Validación de menú (Entradas erróneas): Ingresar letras (abc), símbolos (#$%), números fuera de rango (0, 8, -5) o presionar Enter vacío en el menú principal, comprobando que el sistema muestre un mensaje de error claro y vuelva a solicitar la opción.
