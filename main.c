@@ -3,15 +3,13 @@
 #include "validaciones.h"
 #include "simulador.h"
 
-/* Prototipo de funcion auxiliar interna de main para imprimir el menu */
 void mostrarMenuPrincipal(void);
 
 int main(void) {
-    /* Variable estructurada que guarda los parametros y resultados de la mision.
-     * Esta estructura (DatosMisionSLS) debera estar definida en simulador.h */
-    DatosMisionSLS mision;
+    DatosMisionSLS mision = {0};
+    ResultadoFase1 fase1;
     int opcion = 0;
-    int datosCargados = 0; /* Bandera: 0 = sin datos, 1 = datos listos para simular */
+    int datosCargados = 0;
 
     printf("=================================================================\n");
     printf("   SIMULADOR MISION ARTEMIS - ESCENARIO 1: ASCENSO DEL SLS\n");
@@ -21,8 +19,6 @@ int main(void) {
     do {
         mostrarMenuPrincipal();
 
-        /* Se utiliza la funcion de validacion para leer un entero entre 1 y 7.
-         * Si devuelve 0, significa que ocurrio un fin de entrada (EOF). */
         if (!leerEnteroRango("\nSeleccione una opcion (1-7): ", 1, 7, &opcion)) {
             printf("\n[AVISO] Fin de entrada detectado. Cerrando el simulador...\n");
             break;
@@ -30,7 +26,6 @@ int main(void) {
 
         switch (opcion) {
             case 1:
-                /* Carga los valores oficiales de la consigna (a1=20, t1=120, a2=12.5, h=160000) */
                 inicializarDatosPorDefecto(&mision);
                 datosCargados = 1;
                 printf("\n[OK] Datos oficiales del escenario cargados correctamente.\n");
@@ -38,29 +33,40 @@ int main(void) {
                 break;
 
             case 2:
-                /* Permite al usuario ingresar sus propios valores usando tus validaciones */
                 printf("\n--- CONFIGURACION PERSONALIZADA DE LA MISION ---\n");
+
                 if (!leerRealRango("Ingrese aceleracion Fase 1 a1 (m/s^2) [1.0 - 100.0]: ", 1.0, 100.0, &mision.a1) ||
                     !leerRealRango("Ingrese duracion Fase 1 t1 (segundos) [1.0 - 600.0]: ", 1.0, 600.0, &mision.t1) ||
                     !leerRealRango("Ingrese aceleracion Fase 2 a2 (m/s^2) [1.0 - 100.0]: ", 1.0, 100.0, &mision.a2) ||
                     !leerRealRango("Ingrese altitud de apagado h (metros) [1000.0 - 500000.0]: ", 1000.0, 500000.0, &mision.hApagado)) {
+
                     printf("\n[AVISO] Carga cancelada por fin de entrada (EOF).\n");
-                    opcion = 7; /* Fuerza la salida limpia del programa */
+                    opcion = 7;
+
                 } else {
                     mision.v0 = 0.0;
                     mision.y0 = 0.0;
                     mision.g = 9.80;
-                    datosCargados = 1;
-                    printf("\n[OK] Parametros personalizados guardados.\n");
+
+                    if (mision.hApagado <= 0.5 * mision.a1 * mision.t1 * mision.t1) {
+                        datosCargados = 0;
+                        printf("\n[ERROR] La altitud de apagado debe superar la altitud de la primera fase.\n");
+                    } else {
+                        datosCargados = 1;
+                        printf("\n[OK] Parametros personalizados guardados.\n");
+                    }
                 }
                 break;
 
             case 3:
-                /* Punto A: Velocidad y altura al desacople de los SRB (t = 120 s) */
+                // Punto A
                 if (!datosCargados) {
                     printf("\n[ERROR] Primero debe cargar los datos (Opcion 1 o 2).\n");
                 } else {
-                    calcularPuntoA(&mision);
+                    fase1 = calcularPuntoA(mision.a1, mision.t1);
+                    mision.v1 = fase1.v1;
+                    mision.y1 = fase1.y1;
+
                     printf("\n--- RESULTADO PUNTO A (Desacople SRB) ---\n");
                     printf("Rapidez alcanzada (v1): %.2f m/s\n", mision.v1);
                     printf("Altitud alcanzada (y1): %.2f m\n", mision.y1);
@@ -68,38 +74,47 @@ int main(void) {
                 break;
 
             case 4:
-                /* Punto B: Velocidad maxima al apagar motores a los 160.000 m */
+                // Punto B
                 if (!datosCargados) {
                     printf("\n[ERROR] Primero debe cargar los datos (Opcion 1 o 2).\n");
                 } else {
-                    calcularPuntoA(&mision); /* Se asegura de tener v1 y y1 previos */
-                    calcularPuntoB(&mision);
+                    fase1 = calcularPuntoA(mision.a1, mision.t1);
+                    mision.v1 = fase1.v1;
+                    mision.y1 = fase1.y1;
+
+                    mision.v2 = calcularPuntoB(mision.v1, mision.y1, mision.a2, mision.hApagado);
+
                     printf("\n--- RESULTADO PUNTO B (Apagado de motores) ---\n");
                     printf("Rapidez maxima alcanzada (v2): %.2f m/s\n", mision.v2);
                 }
                 break;
 
             case 5:
-                /* Punto C: Altura maxima alcanzada si fallan los motores */
+                // Punto C
                 if (!datosCargados) {
                     printf("\n[ERROR] Primero debe cargar los datos (Opcion 1 o 2).\n");
                 } else {
-                    calcularPuntoA(&mision);
-                    calcularPuntoB(&mision);
-                    calcularPuntoC(&mision);
+                    fase1 = calcularPuntoA(mision.a1, mision.t1);
+                    mision.v1 = fase1.v1;
+                    mision.y1 = fase1.y1;
+
+                    mision.v2 = calcularPuntoB(mision.v1, mision.y1, mision.a2, mision.hApagado);
+                    mision.hMax = calcularPuntoC(mision.v2, mision.hApagado, mision.g);
+
                     printf("\n--- RESULTADO PUNTO C (Falla de motores y caida libre) ---\n");
                     printf("Altitud maxima alcanzada (h_max): %.2f m\n", mision.hMax);
                 }
                 break;
 
             case 6:
-                /* Punto D: Aceleracion de la Fase 1 como multiplo de la gravedad (g) */
+                // Punto D
                 if (!datosCargados) {
                     printf("\n[ERROR] Primero debe cargar los datos (Opcion 1 o 2).\n");
                 } else {
-                    calcularPuntoD(&mision);
+                    mision.multiploG = calcularPuntoD(mision.a1, mision.g);
+
                     printf("\n--- RESULTADO PUNTO D (Fuerza G en Fase 1) ---\n");
-                    printf("Aceleracion experimentada: %.2f g\n", mision.multiploG);
+                    printf("Aceleracion aparente experimentada: %.2f g\n", mision.multiploG);
                 }
                 break;
 
